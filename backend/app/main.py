@@ -50,11 +50,39 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     )
 
 
+def _validation_details(exc: RequestValidationError) -> tuple[list[dict], str | None]:
+    """Make validation errors JSON-safe and return the first message.
+
+    Pydantic puts the raw ValueError inside `ctx` for custom validators (for
+    example the password-strength check). That object cannot be serialized by
+    JSONResponse, which turned a weak-password 422 into an unhandled 500.
+    """
+    details: list[dict] = []
+    first_message: str | None = None
+    for err in exc.errors():
+        item = {k: v for k, v in err.items() if k != "ctx"}
+        ctx = err.get("ctx")
+        if ctx:
+            item["ctx"] = {k: str(v) for k, v in ctx.items()}
+        details.append(item)
+        msg = err.get("msg")
+        if first_message is None and isinstance(msg, str):
+            first_message = msg.removeprefix("Value error, ")
+    return details, first_message
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    details, first_message = _validation_details(exc)
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={"error": {"code": "VALIDATION_ERROR", "message": "Invalid request.", "details": exc.errors()}},
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": first_message or "Invalid request.",
+                "details": details,
+            }
+        },
     )
 
 
