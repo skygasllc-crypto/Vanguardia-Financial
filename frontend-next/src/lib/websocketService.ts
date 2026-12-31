@@ -47,7 +47,7 @@ class WebSocketService {
     // The Next.js frontend is a separate origin from the FastAPI backend (no
     // dev proxy, unlike the Vite app), so the WebSocket always connects to
     // NEXT_PUBLIC_API_BASE_URL rather than the frontend's own host.
-    const apiOrigin = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000'
+    const apiOrigin = (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000').trim().replace(/\/+$/, '')
     const wsBase = apiOrigin.replace(/^http/, 'ws')
     const url = `${wsBase}/ws?token=${encodeURIComponent(this.token)}`
     this.socket = new WebSocket(url)

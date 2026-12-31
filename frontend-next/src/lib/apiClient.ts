@@ -3,7 +3,10 @@ import { useAuthStore } from '@/store/authStore'
 // The Next.js frontend is a separate origin from the FastAPI backend (no dev
 // proxy, unlike the Vite app). Set NEXT_PUBLIC_API_BASE_URL to point at the
 // backend; defaults to the local dev backend on :8000.
-const API_ORIGIN = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000'
+// Trim and drop trailing slashes: a stray space or "/" in the build argument
+// would make the fetch URL invalid and make every request fail with a
+// network error.
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000').trim().replace(/\/+$/, '')
 const API_BASE = `${API_ORIGIN}/api/v1`
 
 export class ApiError extends Error {
