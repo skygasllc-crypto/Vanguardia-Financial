@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Roboto, Roboto_Condensed } from "next/font/google";
 import "./globals.css";
 import { AuthHydrator } from "@/components/auth/AuthHydrator";
+import { ToastContainer } from "@/components/common/ToastContainer";
 
 // Clean, professional sans-serif fonts. Roboto provides
 // excellent readability and a modern corporate feel.
@@ -125,6 +126,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col bg-slate-50 text-navy-900">
         <AuthHydrator />
         {children}
+        <ToastContainer />
       </body>
     </html>
   );

@@ -132,8 +132,14 @@ export default function AdminUsersPage() {
                 sorted.map((u) => (
                   <tr key={u.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-navy-900">{u.full_name}</p>
-                      <p className="text-xs text-slate-500">{u.email} · @{u.username}</p>
+                      <Link href={`/admin/users/detail?userId=${u.id}`} className="group block">
+                        <p className="font-semibold text-navy-900 group-hover:text-accent-700 group-hover:underline">
+                          {u.full_name}
+                        </p>
+                        <p className="text-xs text-slate-500 group-hover:text-accent-700">
+                          {u.email} · @{u.username}
+                        </p>
+                      </Link>
                     </td>
                     <td className="px-4 py-3"><Badge tone={statusTone(u.status)} className="capitalize">{u.status.replace(/_/g, ' ')}</Badge></td>
                     <td className="px-4 py-3"><Badge tone={u.is_verified ? 'gain' : 'warning'}>{u.is_verified ? 'Verified' : 'Pending'}</Badge></td>

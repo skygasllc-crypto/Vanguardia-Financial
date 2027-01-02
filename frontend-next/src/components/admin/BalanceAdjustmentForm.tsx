@@ -25,6 +25,7 @@ export function BalanceAdjustmentForm({ userId, onSaved }: { userId: string; onS
   const [notes, setNotes] = useState('')
   const [step, setStep] = useState<'form' | 'confirm'>('form')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState('')
   // The user detail page renders this form twice (card and modal).
   const accountSelectId = useId()
 
@@ -42,7 +43,10 @@ export function BalanceAdjustmentForm({ userId, onSaved }: { userId: string; onS
           active[0]
         setAccountId((current) => (active.some((a) => a.id === current) ? current : preferred?.id ?? ''))
       })
-      .catch(() => toast.error("Could not load this user's accounts."))
+      .catch(() => {
+        setError("Could not load this user's accounts. Reload the page and try again.")
+        toast.error("Could not load this user's accounts.")
+      })
   }, [userId])
 
   useEffect(() => {
@@ -52,15 +56,19 @@ export function BalanceAdjustmentForm({ userId, onSaved }: { userId: string; onS
   const selectedAccount = accounts.find((a) => a.id === accountId)
 
   function proceedToConfirm() {
+    setError('')
     if (!selectedAccount) {
+      setError('Choose an account. If no account is listed, reload the page.')
       toast.error('Choose an account.')
       return
     }
-    if (!amount || Number(amount) <= 0) {
+    if (!amount || Number(amount) <= 0 || Number.isNaN(Number(amount))) {
+      setError('Enter an amount greater than zero.')
       toast.error('Enter a valid amount.')
       return
     }
     if (reason.trim().length < 3) {
+      setError('A reason is required for every adjustment (at least 3 characters).')
       toast.error('A reason is required for every adjustment.')
       return
     }
@@ -69,6 +77,7 @@ export function BalanceAdjustmentForm({ userId, onSaved }: { userId: string; onS
 
   async function submit() {
     setIsSubmitting(true)
+    setError('')
     try {
       await adminService.adjustBalance(userId, {
         adjustment_type: type,
@@ -88,7 +97,9 @@ export function BalanceAdjustmentForm({ userId, onSaved }: { userId: string; onS
       loadAccounts()
       onSaved()
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Could not apply balance adjustment.')
+      const message = err instanceof ApiError ? err.message : 'Could not apply balance adjustment.'
+      setError(message)
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
     }
@@ -120,12 +131,14 @@ export function BalanceAdjustmentForm({ userId, onSaved }: { userId: string; onS
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
         <button
+          type="button"
           onClick={() => setType('credit')}
           className={`rounded-md py-2 text-sm font-semibold transition-colors ${type === 'credit' ? 'bg-gain-500 text-white' : 'text-slate-600'}`}
         >
           Add Funds
         </button>
         <button
+          type="button"
           onClick={() => setType('debit')}
           className={`rounded-md py-2 text-sm font-semibold transition-colors ${type === 'debit' ? 'bg-loss-500 text-white' : 'text-slate-600'}`}
         >
@@ -155,7 +168,12 @@ export function BalanceAdjustmentForm({ userId, onSaved }: { userId: string; onS
       <Input label="Reason" required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Trading loss correction" />
       <Input label="Internal Reference (optional)" value={internalReference} onChange={(e) => setInternalReference(e.target.value)} />
       <Input label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-      <Button fullWidth onClick={proceedToConfirm}>Review Adjustment</Button>
+      {error && (
+        <p role="alert" className="rounded-lg bg-loss-50 px-3 py-2 text-sm font-medium text-loss-600">
+          {error}
+        </p>
+      )}
+      <Button type="button" fullWidth onClick={proceedToConfirm}>Review Adjustment</Button>
     </div>
   )
 }
